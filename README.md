@@ -18,9 +18,9 @@ O detalhamento das ferramentas sugeridas e maiores informações podem ser encon
 
 Abaixo, seguem informações de login e senha para que o grupo possa acessar a VM disponível para a realização do projeto.
 
-**login: X X X**
+**login: gsdgrad14**
 
-**senha: YYY**
+**senha: TBinT3m14**
  
 O acesso via SSH pode ser feito seguindo:
 
