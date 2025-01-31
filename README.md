@@ -14,6 +14,14 @@ O fluxo de processamento deverá ser realizado por meio de requisições aos dad
 
 O detalhamento das ferramentas sugeridas e maiores informações podem ser encontradas na [página do e-disciplinas](https://edisciplinas.usp.br/mod/assign/view.php?id=5595547).
 
+# Entrega de Checkpoints
+
+As entregas dos checkpoints deve ser feitas a partir de [_Tags_](https://git-scm.com/book/en/v2/Git-Basics-Tagging) e [_Releases_](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
+
+Sempre que o grupo chegar à forma final da entrega, uma Tag deve ser criada no topo da _branch_, finalizando com a criação de uma _Release_ a partir desta. Cabe adicionar que a validação da entrega do checkpoint será feita através da conferência manual sobre a data de criação.
+
+Por favor, adote a nomenclatura como **Checkpoint-[1,2,3,4,...]**.
+
 # Acesso à VMs
 
 Abaixo, seguem informações de login e senha para que o grupo possa acessar a VM disponível para a realização do projeto.
@@ -30,4 +38,12 @@ ssh <login>@andromeda.lasdpc.icmc.usp.br -p porta
 
 Com esta VM, o Docker pode ser utilizado, junto da criação do projeto da disciplina. 
 
-O login do seu grupo tem poder de root, de modo que vocês podem instalar e configurar o que precisam. O Docker já está configurado para uso e não precisa ser instalado. Em caso de qualquer dúvida ou dificuldade de acesso, consultar o monitor PAE, felipe.tavoni@usp.br. 
+O login do seu grupo tem poder de root, de modo que vocês podem instalar e configurar o que precisam. O Docker já está configurado para uso e não precisa ser instalado.
+
+# Acesso _Overleaf_
+
+O acesso ao template do relatório a ser desenvolvido na disciplina pode ser encontrado em:
+
+[https://pt.overleaf.com/project/67702a244102285047870f5a](https://pt.overleaf.com/project/67702a244102285047870f5a)
+
+Em caso de qualquer dúvida ou dificuldade de acesso, consultar o monitor PAE, felipe.tavoni@usp.br. 
