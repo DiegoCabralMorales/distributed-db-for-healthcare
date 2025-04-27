@@ -53,14 +53,16 @@ class PostgreSQLDatabase:
             'entregar_paciente': {
                 'columns': [
                     ('id', 'SERIAL PRIMARY KEY'),
-                    ('rg', 'VARCHAR(20) NOT NULL'),
+                    ('rg_paciente', 'VARCHAR(20) NOT NULL'),
                     ('GGREM', 'INT NOT NULL'),
                     ('rg_farmaceutico', 'VARCHAR(20) NOT NULL'),
                     ('horario', 'VARCHAR(20) NOT NULL'),
-                    ('quantidade', 'INT'),
-                    ('FOREIGN KEY (rg) REFERENCES paciente(rg)'),
-                    ('FOREIGN KEY (GGREM) REFERENCES remedio(id)'),
-                    ('FOREIGN KEY (rg_farmaceutico) REFERENCES farmaceutico(rg)'),
+                    ('quantidade', 'INT')
+                ],
+                'constraints': [
+                    'FOREIGN KEY (rg_paciente) REFERENCES paciente(rg)',
+                    'FOREIGN KEY (GGREM) REFERENCES remedio(id)',
+                    'FOREIGN KEY (rg_farmaceutico) REFERENCES farmaceutico(rg)'
                 ]
             },
             'estoque_local': {
@@ -72,10 +74,12 @@ class PostgreSQLDatabase:
             'possuir_estoque': {
                 'columns': [
                     ('id_estoque', 'INT NOT NULL'),
-                    ('GGREM', 'INT NOT NULL'),
-                    ('FOREIGN KEY (id_estoque) REFERENCES estoque_local(id)'),
-                    ('FOREIGN KEY (GGREM) REFERENCES remedio(id)'),
-                    ('PRIMARY KEY (id_estoque, GGREM)'),
+                    ('GGREM', 'INT NOT NULL')
+                ],
+                'constraints': [
+                    'FOREIGN KEY (id_estoque) REFERENCES estoque_local(id)',
+                    'FOREIGN KEY (GGREM) REFERENCES remedio(id)',
+                    'PRIMARY KEY (id_estoque, GGREM)'
                 ]
             },
             'receita': {
@@ -86,11 +90,12 @@ class PostgreSQLDatabase:
                     ('rg_medico', 'VARCHAR(20) NOT NULL'),
                     ('horario', 'VARCHAR(20) NOT NULL'),
                     ('quantidade', 'INT'),
-                    ('prontidao', 'VARCHAR(5)'),
-                    ('FOREIGN KEY (rg_paciente) REFERENCES paciente(rg)'),
-                    ('FOREIGN KEY (rg_medico) REFERENCES medico(rg)'),
-                    ('FOREIGN KEY (GGREM) REFERENCES remedio(id)'),
-                    ('PRIMARY KEY (id)'),
+                    ('prontidao', 'VARCHAR(5)')
+                ],
+                'constraints': [
+                    'FOREIGN KEY (rg_paciente) REFERENCES paciente(rg)',
+                    'FOREIGN KEY (rg_medico) REFERENCES medico(rg)',
+                    'FOREIGN KEY (GGREM) REFERENCES remedio(id)'
                 ]
             },
             'movimento_estoque': {
@@ -100,14 +105,15 @@ class PostgreSQLDatabase:
                     ('id_estoque', 'INT NOT NULL'),
                     ('rg_farmaceutico', 'VARCHAR(20) NOT NULL'),
                     ('horario', 'VARCHAR(20) NOT NULL'),
-                    ('quantidade', 'INT'),
-                    ('FOREIGN KEY (id_estoque) REFERENCES estoque_local(id)'),
-                    ('FOREIGN KEY (rg_farmaceutico) REFERENCES farmaceutico(rg)'),
-                    ('PRIMARY KEY (id, GGREM)'),
+                    ('quantidade', 'INT')
+                ],
+                'constraints': [
+                    'FOREIGN KEY (id_estoque) REFERENCES estoque_local(id)',
+                    'FOREIGN KEY (rg_farmaceutico) REFERENCES farmaceutico(rg)',
+                    'PRIMARY KEY (id, GGREM)'
                 ]
             }
         }
-
 
     def connect(self):
         """Estabelece a conexão com o banco de dados."""
@@ -135,26 +141,39 @@ class PostgreSQLDatabase:
             return
         
         try:
-            # Definição da consulta para criação da tabela
-            columns = ', '.join([f"{col[0]} {col[1]}" for col in self.tables[table_name]['columns']])
-            create_table_query = sql.SQL("""
-                CREATE TABLE IF NOT EXISTS {table} (
-                    {columns}
+            # Construir a string de criação da tabela
+            table_def = self.tables[table_name]
+            columns = ', '.join([f"{col[0]} {col[1]}" for col in table_def['columns']])
+            
+            # Adicionar constraints se existirem
+            if 'constraints' in table_def:
+                constraints = ', ' + ', '.join(table_def['constraints'])
+            else:
+                constraints = ''
+            
+            create_table_query = f"""
+                CREATE TABLE IF NOT EXISTS {table_name} (
+                    {columns}{constraints}
                 );
-            """).format(
-                table=sql.Identifier(table_name),
-                columns=sql.SQL(columns)
-            )
+            """
             
             self.cur.execute(create_table_query)
             self.conn.commit()
             print(f"Tabela '{table_name}' criada com sucesso!")
         except Exception as e:
             print(f"Erro ao criar tabela '{table_name}': {e}")
+            self.conn.rollback()
 
     def create_all_tables(self):
         """Cria todas as tabelas definidas no dicionário."""
-        for table_name in self.tables:
+        # Ordem específica para garantir que tabelas referenciadas existam primeiro
+        creation_order = [
+            'farmaceutico', 'paciente', 'medico', 'remedio',
+            'estoque_local', 'entregar_paciente',
+            'possuir_estoque', 'receita', 'movimento_estoque'
+        ]
+        
+        for table_name in creation_order:
             self.create_table(table_name)
 
     def close(self):
@@ -169,11 +188,11 @@ class PostgreSQLDatabase:
 if __name__ == "__main__":
     # Instância da classe
     db = PostgreSQLDatabase(
-        host='localhost',  # Pode ser o IP do container
+        host='localhost',
         port='5432',
-        dbname='seu_banco',
-        user='seu_usuario',
-        password='sua_senha'
+        dbname='sistema_med',
+        user='admin',
+        password='admin123'
     )
     
     # Conecte ao banco de dados
