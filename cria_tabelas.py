@@ -100,7 +100,7 @@ class PostgreSQLDatabase:
             },
             'movimento_estoque': {
                 'columns': [
-                    ('id', 'SERIAL PRIMARY KEY'),
+                    ('id', 'SERIAL'),
                     ('GGREM', 'INT NOT NULL'),
                     ('id_estoque', 'INT NOT NULL'),
                     ('rg_farmaceutico', 'VARCHAR(20) NOT NULL'),
