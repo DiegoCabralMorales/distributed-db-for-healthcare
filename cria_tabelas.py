@@ -190,9 +190,9 @@ if __name__ == "__main__":
     db = PostgreSQLDatabase(
         host='localhost',
         port='5432',
-        dbname='sistema_med',
-        user='admin',
-        password='admin123'
+        dbname='hospital',
+        user='replicator',
+        password='rep_pass'
     )
     
     # Conecte ao banco de dados

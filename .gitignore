@@ -1,0 +1,9 @@
+# Ignore virtual environment directory
+venv/
+.venv/
+
+# Python bytecode/cache files (opcional, útil para limpeza)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
