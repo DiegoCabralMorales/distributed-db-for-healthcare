@@ -1,6 +1,10 @@
 import { Kafka, Consumer } from 'kafkajs';
-import { getAll, query, insert, update } from '../db/db'; // Funções do banco
+import { db } from '../db/db';
 import { Message } from '../types/kafkaMessage';
+import { Medicine } from '../types/medicine';
+import { PrescriptionDeliveryParams } from '../types/prescription';
+import * as prescriptionHandler from '../handlers/prescriptionHandler';
+import * as medicineHandler from '../handlers/medicineHandler';
 
 const kafka = new Kafka({
   clientId: 'stock-consumer',
@@ -10,58 +14,61 @@ const kafka = new Kafka({
 const consumer: Consumer = kafka.consumer({ groupId: 'stock-group' });
 const RESPONSE_TOPIC = 'responses';
 
-async function sendResponse(correlationId: string, data: any) {
+// Helper para enviar respostas
+async function sendKafkaResponse(correlationId: string, data: any) {
   const producer = kafka.producer();
-  await producer.connect();
-  await producer.send({
-    topic: RESPONSE_TOPIC,
-    messages: [
-      {
+  try {
+    await producer.connect();
+    await producer.send({
+      topic: RESPONSE_TOPIC,
+      messages: [{
         value: JSON.stringify({
           correlationId,
           data,
-          timestamp: Date.now(),
-        }),
-      },
-    ],
-  });
-  await producer.disconnect();
+          timestamp: Date.now()
+        })
+      }]
+    });
+  } finally {
+    await producer.disconnect();
+  }
 }
 
-async function handleRead(event: Message) {
-  let result;
-  if (event.objectId !== null) {
-    const qr = await query(
-      `SELECT * FROM ${event.entity} WHERE id = $1`,
-      [event.objectId]
-    );
-    result = qr.rows[0] ?? null;
-  } else {
-    result = await getAll<any>(event.entity);
-  }
-  return result;
-}
+// Roteador principal de mensagens
+async function routeMessage(event: Message) {
+  switch (`${event.entity}:${event.action}`) {
+    // Prescription
+    case 'prescription:insert':
+      return await prescriptionHandler.insertPrescription(event.payload as PrescriptionDeliveryParams);
+    case  'prescription:get':
+      const prescriptionId = event.payload?.id ? Number(event.payload.id) : undefined;
+    return await prescriptionHandler.getPrescription(prescriptionId);
+    // Medicine
+    case 'medicine:get':
+      // Validação do payload (opcional)
+      if (event.payload && typeof event.payload.productId !== 'number' && event.payload.productId !== undefined
+        && event.payload.productId !== null) {
+        throw new Error('Payload inválido para medicine:get. Esperado: { productId?: number }');
+      }
+      // Passa um objeto vazio se payload for undefined, e então faz a asserção de tipo
+      return await medicineHandler.getMedicines((event.payload || {}));
 
-async function handleWrite(event: Message) {
-  if (event.action === 'insert' && event.payload) {
-    const { columns, values } = event.payload;
-    const inserted = await insert(event.entity, columns, values);
-    return inserted;
-  } else if (
-    event.action === 'update' &&
-    event.objectId !== null &&
-    event.payload
-  ) {
-    const updated = await update(
-      event.entity,
-      event.payload,
-      'id = $1',
-      [event.objectId]
-    );
-    return updated[0];
+    case 'medicine:insert':
+      // Verificação básica se o payload existe
+      if (!event.payload) {
+        throw new Error('Payload obrigatório para medicine:create.');
+      }
+      // Asserção de tipo. Considere validação mais robusta se necessário.
+      return await medicineHandler.createMedicine(event.payload as Omit<Medicine, 'id'>);
+    
+    // Operações CRUD genéricas (fallback)
+    default:
+      if (event.topic === 'read' && event.entity) {
+        const results = await db.query(`SELECT * FROM ${event.entity}`);
+        return results[0] || null;
+      }
+      throw new Error(`Operação não suportada ou mal formatada: ${event.entity}:${event.action}`);
   }
-  // Você pode adicionar delete ou outras ações aqui
-  return null;
 }
 
 export async function startConsumer() {
@@ -74,24 +81,20 @@ export async function startConsumer() {
       if (!raw) return;
 
       const event: Message = JSON.parse(raw);
-      let responseData: any;
+      console.log(`[Consumer] Nova mensagem - ${event.entity}:${event.action}`);
 
       try {
-        if (event.topic === 'read') {
-          responseData = await handleRead(event);
-        } else if (event.topic === 'write') {
-          responseData = await handleWrite(event);
-        } else {
-          throw new Error(`Unknown topic type: ${event.topic}`);
-        }
-
-        await sendResponse(event.correlationId, responseData);
+        const response = await routeMessage(event);
+        await sendKafkaResponse(event.correlationId, response);
       } catch (err) {
-        console.error('[Consumer] Error processing event:', err);
-        await sendResponse(event.correlationId, { error: String(err) });
+        console.error(`[Consumer] Erro ao processar ${event.entity}:${event.action}`, err);
+        await sendKafkaResponse(event.correlationId, { 
+          error: err,
+          stack: process.env.NODE_ENV === 'development' ? err : undefined
+        });
       }
-    },
+    }
   });
 
-  console.log('[Consumer] Listening for events...');
+  console.log('[Consumer] Iniciado e ouvindo mensagens...');
 }

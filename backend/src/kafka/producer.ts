@@ -14,6 +14,7 @@ export async function connectKafkaProducer() {
 }
 
 export async function sendMessage(message: Message) {
+  console.log(`Mensagem chegou no sender ${message}`)
   await producer.send({
     topic: 'stock-events', // único tópico de envio
     messages: [

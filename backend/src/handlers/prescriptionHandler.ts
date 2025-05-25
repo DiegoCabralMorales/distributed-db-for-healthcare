@@ -1,0 +1,49 @@
+// src/services/prescriptionService.ts
+import { db, sql } from '../db/db';
+import { PrescriptionDeliveryParams } from '../types/prescription';
+
+// 1. GET Operation
+export async function getPrescription(prescriptionId?: number) {
+  let query = `SELECT * FROM entregar_paciente`;
+  const params: any[] = [];
+
+  if (prescriptionId !== undefined) {
+    query += ` WHERE id = $1`;
+    params.push(prescriptionId);
+  }
+
+  const result = await db.query(query, params);
+
+  // Retorno adaptado à estrutura real
+  if (prescriptionId !== undefined) {
+    if (result.length === 0) throw new Error('Prescrição não encontrada');
+    return result[0]; // Retorna objeto único
+  }
+
+  return result; // Retorna array quando sem ID
+}
+
+export async function insertPrescription(params: {
+  patientRg: string,
+  medicineId: number,
+  pharmacistRg: string,
+  quantity: number,
+}) {
+  const result = await db.query(
+    `INSERT INTO entregar_paciente 
+     (rg_paciente, GGREM, rg_farmaceutico, quantidade, horario)
+     VALUES ($1, $2, $3, $4, NOW()::varchar(20))
+     RETURNING id`,
+    [
+      params.patientRg,
+      params.medicineId,
+      params.pharmacistRg,
+      params.quantity,
+    ]
+  );
+
+  return {
+    success: true,
+    id: result[0].id
+  };
+}

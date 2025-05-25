@@ -1,60 +1,69 @@
-import { Pool, QueryResult, QueryResultRow } from 'pg';
+import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
-// 1) Configure o pool de conexões
 const pool = new Pool({
-  user: process.env.PG_USER     || 'postgres',
-  host: process.env.PG_HOST     || 'localhost',
-  database: process.env.PG_DB    || 'meubanco',
-  password: process.env.PG_PASS  || 'postgres',
+  user: process.env.PG_USER || 'replicator',
+  host: process.env.PG_HOST || 'localhost',
+  database: process.env.PG_DB || 'hospital',
+  password: process.env.PG_PASS || 'rep_pass',
   port: Number(process.env.PG_PORT) || 5432,
 });
 
-// 2) Função genérica de query
-export async function query<T extends QueryResultRow = any>(
-  text: string,
-  params?: any[]
-): Promise<QueryResult<T>> {
-  const client = await pool.connect();
-  try {
-    return await client.query<T>(text, params);
-  } finally {
-    client.release();
+// Operações básicas (sem lógica de negócio)
+export const db = {
+  // Executa qualquer query
+  async query<T extends QueryResultRow = any>(
+    text: string,
+    params?: any[],
+    client?: PoolClient
+  ): Promise<T[]> {
+    const connection = client || await pool.connect();
+    try {
+      const result = await connection.query<T>(text, params);
+      return result.rows;
+    } finally {
+      if (!client) connection.release(); // Não libera se for transação
+    }
+  },
+
+  // Gerencia transações
+  async transaction<T>(callback: (client: PoolClient) => Promise<T>): Promise<T> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await callback(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   }
-}
+};
 
-// 3) Helpers de exemplo
+export const sql = {
+   insert(table: string, data: Record<string, any>) {
+    const keys = Object.keys(data);
+    const values = Object.values(data);
+    return {
+      text: `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`,
+      values
+    };
+  },
 
-// GET: retorna todas as linhas de uma tabela
-export async function getAll<T extends QueryResultRow = any>(table: string): Promise<T[]> {
-  const { rows } = await query<T>(`SELECT * FROM ${table}`);
-  return rows;
-}
-
-// INSERT: insere colunas/valores e retorna o registro criado
-export async function insert<T extends QueryResultRow = any>(
-  table: string,
-  columns: string[],
-  values: any[]
-): Promise<T> {
-  const cols = columns.join(', ');
-  const placeholders = columns.map((_, i) => `$${i + 1}`).join(', ');
-  const text = `INSERT INTO ${table} (${cols}) VALUES (${placeholders}) RETURNING *`;
-  const { rows } = await query<T>(text, values);
-  return rows[0];
-}
-
-// UPDATE: atualiza campos com base em condição e retorna o(s) registro(s) atualizado(s)
-export async function update<T extends QueryResultRow = any>(
-  table: string,
-  updates: Record<string, any>,
-  condition: string,
-  conditionParams: any[] = []
-): Promise<T[]> {
-  const setClauses = Object.keys(updates)
-    .map((col, i) => `${col} = $${i + 1}`)
-    .join(', ');
-  const values = Object.values(updates);
-  const text = `UPDATE ${table} SET ${setClauses} WHERE ${condition} RETURNING *`;
-  const { rows } = await query<T>(text, [...values, ...conditionParams]);
-  return rows;
-}
+  update(table: string, updates: Record<string, any>, where: string): { text: string, values: any[] } {
+    const set = Object.keys(updates)
+      .map((key, i) => `${key} = $${i + 1}`)
+      .join(', ');
+    
+    const values = [...Object.values(updates)];
+    const text = `
+      UPDATE ${table}
+      SET ${set}
+      WHERE ${where}
+      RETURNING *
+    `;
+    return { text, values };
+  }
+};

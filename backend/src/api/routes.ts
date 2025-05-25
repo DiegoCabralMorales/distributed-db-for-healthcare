@@ -19,30 +19,56 @@ const pendingResponses = new Map<string, (value: any) => void>();
 
 // Start consumer para respostas
 async function startResponseConsumer() {
-  if (isConsumerStarted) return; // evita múltiplas conexões
+  if (isConsumerStarted) {
+    console.log("[Consumer] Já iniciado, ignorando...");
+    return;
+  }
 
-  await consumer.connect();
-  await consumer.subscribe({ topic: RESPONSE_TOPIC, fromBeginning: false });
+  try {
+    console.log("[Consumer] Conectando ao Kafka...");
+    await consumer.connect();
+    console.log("[Consumer] Conectado com sucesso!");
 
-  await consumer.run({
-    eachMessage: async ({ message }) => {
-      const raw = message.value?.toString();
-      if (!raw) return;
+    console.log(`[Consumer] Inscrevendo no tópico: ${RESPONSE_TOPIC}`);
+    await consumer.subscribe({ topic: RESPONSE_TOPIC, fromBeginning: true }); // Mude para `true` para pegar mensagens antigas
+    console.log("[Consumer] Inscrito no tópico!");
 
-      const response = JSON.parse(raw);
-      const { correlationId, data } = response;
+    console.log("[Consumer] Iniciando consumo...");
+    await consumer.run({
+      eachMessage: async ({ topic, partition, message }) => {
+        console.log(`[Consumer] Mensagem recebida - Tópico: ${topic}, Partição: ${partition}`);
+        const raw = message.value?.toString();
+        console.log("[Consumer] Conteúdo:", raw);
 
-      // Se existir Promise pendente para essa correlationId, resolve ela
-      const resolve = pendingResponses.get(correlationId);
-      if (resolve) {
-        resolve(data);
-        pendingResponses.delete(correlationId);
-      }
-    }
-  });
+        if (!raw) {
+          console.log("[Consumer] Mensagem vazia, ignorando...");
+          return;
+        }
 
-  isConsumerStarted = true;
-  console.log('[API] Response consumer started');
+        try {
+          const response = JSON.parse(raw);
+          const { correlationId, data } = response;
+          console.log(`[Consumer] CorrelationId: ${correlationId}`);
+
+          const resolve = pendingResponses.get(correlationId);
+          if (resolve) {
+            resolve(data);
+            pendingResponses.delete(correlationId);
+            console.log(`[Consumer] Promise resolvida para: ${correlationId}`);
+          } else {
+            console.error(`[Consumer] CorrelationId não encontrada: ${correlationId}`);
+          }
+        } catch (err) {
+          console.error("[Consumer] Erro ao processar mensagem:", err);
+        }
+      },
+    });
+
+    isConsumerStarted = true;
+    console.log("[Consumer] Consumer iniciado com sucesso!");
+  } catch (err) {
+    console.error("[Consumer] Erro ao iniciar consumer:", err);
+  }
 }
 
 // Função auxiliar para enviar mensagem e esperar resposta
@@ -67,17 +93,17 @@ async function sendMessageAndWaitResponse(message: Message, correlationId: strin
 
 // routes
 
-// GET /medicines?productId=optional
-router.get('/medicines', async (req: Request, res: Response) => {
+// GET /medicines?id=optional
+router.get('/medicine', async (req: Request, res: Response) => {
   try {
-    const productId = req.query.productId ? Number(req.query.productId) : null;
+    const id = req.query.objectId ? Number(req.query.id) : null;
     const correlationId = uuidv4();
 
     const message: Message = {
       action: 'get',
-      entity: 'medicine',
+      entity: 'remedio',
       topic: 'read',
-      objectId: productId,
+      payload: {id: id},
       correlationId,
       timestamp: Date.now()
     };
@@ -91,48 +117,34 @@ router.get('/medicines', async (req: Request, res: Response) => {
 });
 
 // POST /prescription/execute
-router.post('/prescription/execute', async (req: Request, res: Response) => {
+router.post('/prescription/insert', async (req: Request, res: Response) => {
   try {
+    const {patientRg, medicineId,  pharmacistRg , quantity } = req.body;
     const correlationId = uuidv4();
-    const message : Message = {
-      action: 'insert',
-      entity: 'prescription',
-      topic: 'write',
-      payload: req.body,
-      correlationId,
-      objectId: null,
-      timestamp: Date.now()
-    };
 
-    const data = await sendMessageAndWaitResponse(message, correlationId);
-    res.json(data);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erro ao executar prescrição' });
-  }
-});
-
-// POST /prescription (criar prescrição)
-router.post('/prescription', async (req: Request, res: Response) => {
-  try {
-    const correlationId = uuidv4();
     const message: Message = {
       action: 'insert',
       entity: 'prescription',
       topic: 'write',
-      payload: req.body,
+      payload: {
+        patientRg,
+        medicineId,
+        pharmacistRg,
+        quantity,
+      },
       correlationId,
-      objectId: null,
       timestamp: Date.now()
     };
+    
 
     const data = await sendMessageAndWaitResponse(message, correlationId);
     res.json(data);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Erro ao criar prescrição' });
+    res.status(500).json({ error: err });
   }
 });
+
 
 // GET /prescription?id=number
 router.get('/prescription', async (req: Request, res: Response) => {
@@ -144,7 +156,7 @@ router.get('/prescription', async (req: Request, res: Response) => {
       action: 'get',
       entity: 'prescription',
       topic: 'read',
-      objectId: productId,
+      payload: {id: productId},
       correlationId,
       timestamp: Date.now()
     };
@@ -158,55 +170,37 @@ router.get('/prescription', async (req: Request, res: Response) => {
 });
 
 // CRUD de /medicines - POST (criar)
-router.post('/medicines', async (req: Request, res: Response) => {
+router.post('/medicine/insert', async (req: Request, res: Response) => {
   try {
     const correlationId = uuidv4();
+    const payload = {
+      tarja: req.body.tarja || 'Sem tarja',
+      substancia: req.body.substancia,
+      cnpj: req.body.cnpj,
+      laboratorio: req.body.laboratorio,
+      ggrem: req.body.ggrem,
+      registro: req.body.registro || req.body.anvisaCode || '',
+      apresentacao: req.body.apresentacao || req.body.form || ''
+    };
 
     const message: Message = {
       action: 'insert',
       entity: 'medicine',
       topic: 'write',
-      payload: req.body,
-      correlationId,
-      objectId: null,
-      timestamp: Date.now()
-    };
-
-    const data = await sendMessageAndWaitResponse(message, correlationId);
-    res.json(data);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erro ao criar medicamento' });
-  }
-});
-
-// CRUD de /medicines - PUT (atualizar)
-router.put('/medicines', async (req: Request, res: Response) => {
-  try {
-    const { productId, ...payload } = req.body;
-
-    if (!productId) {
-      res.status(400).json({ error: 'productId é obrigatório para atualizar' });
-      return;
-    }
-
-    const correlationId = uuidv4();
-
-    const message: Message = {
-      action: 'update',
-      entity: 'medicine',
-      topic: 'write',
-      objectId: productId,
       payload,
       correlationId,
       timestamp: Date.now()
     };
 
     const data = await sendMessageAndWaitResponse(message, correlationId);
-    res.json(data);
+    res.status(201).json(data);
+    
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erro ao atualizar medicamento' });
+    console.error('Erro no medicine/insert:', err);
+    res.status(500).json({ 
+      error: 'Erro ao criar medicamento',
+      details: err 
+    });
   }
 });
 
