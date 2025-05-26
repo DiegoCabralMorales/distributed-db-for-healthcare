@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'backend'
+    static_configs:
+      # Usamos host.docker.internal para o Prometheus (dentro do Docker)
+      # acessar a porta 8080 na máquina host (onde o backend roda).
+      - targets: ['host.docker.internal:8080']
+
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka-exporter:9308'] # Nome e porta do Kafka Exporter
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187'] # Nome e porta do Postgres Exporter
