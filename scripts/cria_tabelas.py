@@ -112,6 +112,13 @@ class PostgreSQLDatabase:
                     'FOREIGN KEY (rg_farmaceutico) REFERENCES farmaceutico(rg)',
                     'PRIMARY KEY (id, GGREM)'
                 ]
+            },
+            'spark_action_counts': {
+                'columns': [
+                    ('entity_action', 'VARCHAR(255) PRIMARY KEY'), # Ex: 'medicine:insert'
+                    ('count', 'BIGINT NOT NULL'),
+                    ('last_update', 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP')
+                ]
             }
         }
 
@@ -170,7 +177,8 @@ class PostgreSQLDatabase:
         creation_order = [
             'farmaceutico', 'paciente', 'medico', 'remedio',
             'estoque_local', 'entregar_paciente',
-            'possuir_estoque', 'receita', 'movimento_estoque'
+            'possuir_estoque', 'receita', 'movimento_estoque',
+            'spark_action_counts'
         ]
         
         for table_name in creation_order:

@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus       # Nome que aparecerá no Grafana
+    type: prometheus       # Tipo da fonte de dados
+    access: proxy          # Modo de acesso (proxy é o padrão e recomendado)
+    url: http://prometheus:9090 # URL interna do Prometheus
+    isDefault: true        # Torna esta a fonte padrão
+    editable: false        # Impede edições via UI (bom para versionamento)
+    # --- IMPORTANTE: Tente usar o UID do erro! ---
+    uid: a75aee92-fe4c-4bef-8500-1e782c08e857
