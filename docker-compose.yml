@@ -165,6 +165,18 @@ services:
       - ./spark-data:/opt/bitnami/spark/data
       - ./spark-jars:/opt/bitnami/spark/jars/extra
 
+  locust:
+    image: locustio/locust:2.16.1 # Usando uma versão estável
+    container_name: locust
+    ports:
+      - "8089:8089" # Porta da Web UI do Locust
+    volumes:
+      - ./locust:/mnt/locust # Mapeia a pasta com o locustfile.py
+    command: -f /mnt/locust/locustfile.py # Diz ao Locust qual arquivo usar
+    # --- IMPORTANTE: Adiciona a resolução para o host ---
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
     
 
 volumes:
