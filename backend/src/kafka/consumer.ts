@@ -60,12 +60,17 @@ async function routeMessage(event: Message) {
       }
       // Asserção de tipo. Considere validação mais robusta se necessário.
       return await medicineHandler.createMedicine(event.payload as Omit<Medicine, 'id'>);
-    
+
+    // Spark
+    case 'spark_action_counts:get':
+        const sparkCounts = await db.query('SELECT entity_action, count, last_update FROM spark_action_counts ORDER BY entity_action');
+        return sparkCounts;
+      
     // Operações CRUD genéricas (fallback)
     default:
       if (event.topic === 'read' && event.entity) {
         const results = await db.query(`SELECT * FROM ${event.entity}`);
-        return results[0] || null;
+        return results;
       }
       throw new Error(`Operação não suportada ou mal formatada: ${event.entity}:${event.action}`);
   }

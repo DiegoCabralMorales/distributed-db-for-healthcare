@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Hospital</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f4f4; }
+        h1, h2 { color: #333; }
+        .container { background-color: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        label { display: block; margin-top: 10px; margin-bottom: 5px; color: #555; }
+        input[type="text"], input[type="number"], input[type="datetime-local"] {
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+        button:hover { background-color: #0056b3; }
+        hr { margin: 30px 0; border: 0; border-top: 1px solid #eee; }
+        .note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 15px; margin-top: 20px; }
+        
+        .results-box {
+            background-color: #e9ecef;
+            border: 1px solid #ced4da;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            min-height: 20px;
+        }
+        .results-box pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .error-message {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Painel de Controle do Hospital</h1>
+
+    <div class="container">
+        <h2>Medicamentos</h2>
+
+        <h3>Buscar Medicamento(s)</h3>
+        <form id="searchMedicineForm" action="http://localhost:8080/medicine" method="GET">
+            <label for="med_id_get">ID do Medicamento (opcional):</label>
+            <input type="number" id="med_id_get" name="id">
+            <button type="submit">Buscar Medicamento(s)</button>
+        </form>
+        <div id="medicineResults" class="results-box">
+        </div>
+
+        <hr>
+
+        <h3>Adicionar Novo Medicamento</h3>
+        <form id="addMedicineForm" action="http://localhost:8080/medicine/insert" method="POST">
+            <label for="med_tarja">Tarja:</label>
+            <input type="text" id="med_tarja" name="tarja" value="Tarja Vermelha">
+            <label for="med_substancia">Substância:</label>
+            <input type="text" id="med_substancia" name="substancia" value="Dipirona Monoidratada" required>
+            <label for="med_cnpj">CNPJ do Laboratório:</label>
+            <input type="text" id="med_cnpj" name="cnpj" value="60.398.075/0001-06" required>
+            <label for="med_laboratorio">Nome do Laboratório:</label>
+            <input type="text" id="med_laboratorio" name="laboratorio" value="Sanofi Medley Farmacêutica Ltda." required>
+            <label for="med_ggrem">Código GGREM:</label>
+            <input type="text" id="med_ggrem" name="ggrem" value="540300901118719" required>
+            <label for="med_registro">Registro (ANVISA):</label>
+            <input type="text" id="med_registro" name="registro" value="1.8326.0351.001-1">
+            <label for="med_apresentacao">Apresentação:</label>
+            <input type="text" id="med_apresentacao" name="apresentacao" value="Comprimido 500mg - Embalagem com 4">
+            
+            <label for="med_classe_terapeutica">Classe Terapêutica (opcional):</label>
+            <input type="text" id="med_classe_terapeutica" name="classe_terapeutica">
+            <label for="med_tipo_produto">Tipo de Produto (opcional):</label>
+            <input type="text" id="med_tipo_produto" name="tipo_produto">
+            <label for="med_regime_produto">Regime de Produto (opcional):</label>
+            <input type="text" id="med_regime_produto" name="regime_produto">
+
+            <button type="submit">Adicionar Medicamento</button>
+        </form>
+        <div id="addMedicineMessage" class="results-box"></div>
+    </div>
+
+    <hr>
+
+    <div class="container">
+        <h2>Prescrições</h2>
+
+        <h3>Buscar Prescrição</h3>
+        <form id="searchPrescriptionForm" action="http://localhost:8080/prescription" method="GET">
+            <label for="presc_id_get">ID da Prescrição (opcional):</label>
+            <input type="number" id="presc_id_get" name="id">
+            <button type="submit">Buscar Prescrição</button>
+        </form>
+        <div id="prescriptionResults" class="results-box">
+        </div>
+
+        <hr>
+
+        <h3>Registrar Nova Prescrição</h3>
+        <form id="addPrescriptionForm" action="http://localhost:8080/prescription/insert" method="POST">
+            <label for="presc_patientRg">RG do Paciente:</label>
+            <input type="text" id="presc_patientRg" name="patientRg" value="12.345.678-9" required>
+
+            <label for="presc_medicineId">ID do Medicamento:</label>
+            <input type="number" id="presc_medicineId" name="medicineId" value="1" required>
+
+            <label for="presc_pharmacistRg">RG do Farmacêutico:</label>
+            <input type="text" id="presc_pharmacistRg" name="pharmacistRg" value="98.765.432-1" required>
+
+            <label for="presc_quantity">Quantidade:</label>
+            <input type="number" id="presc_quantity" name="quantity" value="2" required min="1">
+
+            <button type="submit">Registrar Prescrição</button>
+        </form>
+        <div id="addPrescriptionMessage" class="results-box"></div>
+    </div>
+
+    <hr>
+
+    <div class="container">
+        <h2>Contagens do Spark</h2>
+
+        <h3>Contagem de Requisições por Tipo de Ação</h3>
+        <form id="sparkCountsForm">
+            <button type="submit">Atualizar Contagens do Spark</button>
+        </form>
+        <div id="sparkCountsResults" class="results-box">
+            Aguardando atualização das contagens do Spark...
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const API_BASE_URL = 'http://localhost:8080';
+
+            const searchMedicineForm = document.getElementById('searchMedicineForm');
+            const medicineResultsDiv = document.getElementById('medicineResults');
+            const searchPrescriptionForm = document.getElementById('searchPrescriptionForm');
+            const prescriptionResultsDiv = document.getElementById('prescriptionResults');
+            
+            const addMedicineForm = document.getElementById('addMedicineForm');
+            const addMedicineMessageDiv = document.getElementById('addMedicineMessage');
+            const addPrescriptionForm = document.getElementById('addPrescriptionForm');
+            const addPrescriptionMessageDiv = document.getElementById('addPrescriptionMessage');
+
+            const sparkCountsForm = document.getElementById('sparkCountsForm');
+            const sparkCountsResultsDiv = document.getElementById('sparkCountsResults');
+
+
+            function displayResults(data, targetDiv) {
+                targetDiv.innerHTML = '<h4>Resultado da Busca:</h4>';
+                if (data === null || (Array.isArray(data) && data.length === 0)) {
+                    targetDiv.innerHTML += '<p>Nenhum resultado encontrado.</p>';
+                } else {
+                    targetDiv.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            }
+
+            function displayError(error, targetDiv) {
+                targetDiv.innerHTML = `<h4>Erro:</h4><p class="error-message">${error.message || 'Erro desconhecido'}</p>`;
+                if (error.details) {
+                    targetDiv.innerHTML += `<pre class="error-message">${JSON.stringify(error.details, null, 2)}</pre>`;
+                }
+                console.error("Erro na requisição:", error);
+            }
+
+            function displayPostResult(data, targetDiv, formToClear = null) {
+                targetDiv.innerHTML = '<h4>Resposta do Servidor:</h4>';
+                if (data) {
+                    targetDiv.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    targetDiv.innerHTML += '<p>Nenhuma resposta JSON detalhada.</p>';
+                }
+                if (formToClear) {
+                    formToClear.reset();
+                }
+            }
+
+            function getFormDataAsJson(form) {
+                const formData = new FormData(form);
+                const jsonObject = {};
+                formData.forEach((value, key) => {
+                    if (form.elements[key] && form.elements[key].type === 'number') {
+                        jsonObject[key] = Number(value);
+                    } else if (value === '') {
+                        jsonObject[key] = null;
+                    }
+                    else {
+                        jsonObject[key] = value;
+                    }
+                });
+                return jsonObject;
+            }
+
+
+            searchMedicineForm.addEventListener('submit', async (event) => {
+                event.preventDefault(); 
+                const idInput = document.getElementById('med_id_get');
+                const id = idInput.value;
+                const url = `${API_BASE_URL}/medicine${id ? `?id=${id}` : ''}`;
+                medicineResultsDiv.innerHTML = '<p>Buscando...</p>';
+
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    if (response.ok) { 
+                        displayResults(data, medicineResultsDiv);
+                    } else { 
+                        displayError(data.error || data, medicineResultsDiv);
+                    }
+                } catch (error) {
+                    displayError(error, medicineResultsDiv);
+                }
+            });
+
+            searchPrescriptionForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const idInput = document.getElementById('presc_id_get');
+                const id = idInput.value;
+                const url = `${API_BASE_URL}/prescription${id ? `?id=${id}` : ''}`;
+                prescriptionResultsDiv.innerHTML = '<p>Buscando...</p>';
+
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    if (response.ok) {
+                        displayResults(data, prescriptionResultsDiv);
+                    } else {
+                        displayError(data.error || data, prescriptionResultsDiv);
+                    }
+                } catch (error) {
+                    displayError(error, prescriptionResultsDiv);
+                }
+            });
+
+            addMedicineForm.addEventListener('submit', async (event) => {
+                event.preventDefault(); 
+
+                const payload = getFormDataAsJson(addMedicineForm);
+                addMedicineMessageDiv.innerHTML = '<p>Adicionando medicamento...</p>';
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/medicine/insert`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+
+                    displayPostResult(data, addMedicineMessageDiv, addMedicineForm);
+                } catch (error) {
+                    displayError(error, addMedicineMessageDiv);
+                }
+            });
+
+            addPrescriptionForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const payload = getFormDataAsJson(addPrescriptionForm);
+                addPrescriptionMessageDiv.innerHTML = '<p>Registrando entrega...</p>';
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/prescription/insert`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json();
+
+                    displayPostResult(data, addPrescriptionMessageDiv, addPrescriptionForm);
+                } catch (error) {
+                    displayError(error, addPrescriptionMessageDiv);
+                }
+            });
+
+            sparkCountsForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const url = `${API_BASE_URL}/admin/spark-counts`;
+                sparkCountsResultsDiv.innerHTML = '<p>Buscando contagens do Spark...</p>';
+
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    if (response.ok) {
+                        displayResults(data, sparkCountsResultsDiv);
+                    } else {
+                        displayError(data.error || data, sparkCountsResultsDiv);
+                    }
+                } catch (error) {
+                    displayError(error, sparkCountsResultsDiv);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

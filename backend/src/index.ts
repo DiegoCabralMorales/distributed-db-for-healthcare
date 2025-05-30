@@ -3,10 +3,13 @@ import routes from './api/routes';
 import { startConsumer } from './kafka/consumer';
 import { connectKafkaProducer } from './kafka/producer';
 import { collectDefaultMetrics, register } from 'prom-client';
+import cors from 'cors';
 
 const app = express();
 app.use(express.json());
 
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
 // Inicia a coleta de métricas padrão (CPU, Memória, etc.)
 collectDefaultMetrics();
 

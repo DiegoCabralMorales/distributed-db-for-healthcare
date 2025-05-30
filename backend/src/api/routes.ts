@@ -96,14 +96,14 @@ async function sendMessageAndWaitResponse(message: Message, correlationId: strin
 // GET /medicines?id=optional
 router.get('/medicine', async (req: Request, res: Response) => {
   try {
-    const id = req.query.objectId ? Number(req.query.id) : null;
+    const idParam = req.query.id ? Number(req.query.id) : null;
     const correlationId = uuidv4();
 
     const message: Message = {
       action: 'get',
-      entity: 'remedio',
+      entity: 'medicine',
       topic: 'read',
-      payload: {id: id},
+      payload: {productId: idParam},
       correlationId,
       timestamp: Date.now()
     };
@@ -201,6 +201,26 @@ router.post('/medicine/insert', async (req: Request, res: Response) => {
       error: 'Erro ao criar medicamento',
       details: err 
     });
+  }
+});
+
+router.get('/admin/spark-counts', async (req: Request, res: Response) => {
+  try {
+    const correlationId = uuidv4();
+    const message: Message = {
+      action: 'get',
+      entity: 'spark_action_counts', // Usaremos esta entidade no consumer
+      topic: 'read', // É uma operação de leitura
+      payload: {}, // Não precisamos de payload para buscar tudo
+      correlationId,
+      timestamp: Date.now()
+    };
+
+    const data = await sendMessageAndWaitResponse(message, correlationId);
+    res.json(data);
+  } catch (err) {
+    console.error('Erro ao buscar contagens do Spark:', err);
+    res.status(500).json({ error: 'Erro ao buscar contagens do Spark', details: err });
   }
 });
 

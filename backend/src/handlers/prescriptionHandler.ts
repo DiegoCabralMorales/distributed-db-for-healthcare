@@ -3,24 +3,27 @@ import { db, sql } from '../db/db';
 import { PrescriptionDeliveryParams } from '../types/prescription';
 
 // 1. GET Operation
-export async function getPrescription(prescriptionId?: number) {
-  let query = `SELECT * FROM entregar_paciente`;
-  const params: any[] = [];
+export async function getPrescription(prescriptionId?: number) { //
+  let query = `SELECT * FROM entregar_paciente`; //
+  const params: any[] = []; //
 
-  if (prescriptionId !== undefined) {
-    query += ` WHERE id = $1`;
-    params.push(prescriptionId);
+  if (prescriptionId !== undefined) { //
+    query += ` WHERE id = $1`; //
+    params.push(prescriptionId); //
   }
 
-  const result = await db.query(query, params);
+  const result = await db.query(query, params); //
 
   // Retorno adaptado à estrutura real
-  if (prescriptionId !== undefined) {
-    if (result.length === 0) throw new Error('Prescrição não encontrada');
-    return result[0]; // Retorna objeto único
+  if (prescriptionId !== undefined) { //
+    // CORREÇÃO AQUI: Retorne null se não encontrar, em vez de lançar um erro
+    if (result.length === 0) {
+      return null; // <--- MUDANÇA NESTA LINHA
+    }
+    return result[0]; // Retorna o objeto único da prescrição
   }
 
-  return result; // Retorna array quando sem ID
+  return result; // Retorna o array completo de prescrições quando não há ID
 }
 
 export async function insertPrescription(params: {
