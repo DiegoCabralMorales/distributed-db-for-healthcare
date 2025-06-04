@@ -172,7 +172,23 @@ class PostgreSQLDatabase:
             self.conn.rollback()
 
     def create_all_tables(self):
-        """Cria todas as tabelas definidas no dicionário."""
+        """Cria todas as tabelas, apagando as existentes primeiro."""
+        # Ordem inversa da criação para DROP ou usar CASCADE
+        drop_order = [
+            'movimento_estoque', 'receita', 'possuir_estoque',
+            'entregar_paciente', 'estoque_local', 'spark_action_counts', # Adicionar spark_action_counts aqui
+            'remedio', 'medico', 'paciente', 'farmaceutico'
+        ]
+        print("Apagando tabelas existentes...")
+        for table_name in drop_order:
+            try:
+                self.cur.execute(sql.SQL(f"DROP TABLE IF EXISTS {table_name} CASCADE;"))
+                self.conn.commit()
+                print(f"Tabela '{table_name}' apagada com sucesso.")
+            except Exception as e:
+                print(f"Erro ao apagar tabela '{table_name}': {e}")
+                self.conn.rollback()
+
         # Ordem específica para garantir que tabelas referenciadas existam primeiro
         creation_order = [
             'farmaceutico', 'paciente', 'medico', 'remedio',

@@ -2,3 +2,5 @@ backend/node_modules/
 backend/dist/
 backend/.env
 venv/
+locust/locust_data_farmaceutico_rgs.txt
+locust/locust_data_paciente_rgs.txt

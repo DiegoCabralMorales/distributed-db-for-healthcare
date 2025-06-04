@@ -348,6 +348,20 @@ if __name__ == "__main__":
         
         print("\n--- População do Banco de Dados Concluída! ---")
 
+        # Salvar RGs para o Locust usar
+        if paciente_rgs:
+            with open("locust/locust_data_paciente_rgs.txt", "w") as f:
+                for rg in paciente_rgs:
+                    f.write(f"{rg}\n")
+            print("RGs de pacientes salvos em locust/locust_data_paciente_rgs.txt")
+
+        if farmaceutico_rgs:
+            with open("locust/locust_data_farmaceutico_rgs.txt", "w") as f:
+                for rg in farmaceutico_rgs:
+                    f.write(f"{rg}\n")
+            print("RGs de farmacêuticos salvos em locust/locust_data_farmaceutico_rgs.txt")
+
+
     except Exception as e:
         print(f"Ocorreu um erro durante a população do banco: {e}")
     finally:
