@@ -99,7 +99,7 @@ services:
     depends_on:
       - prometheus
     ports:
-      - "3000:3000"
+      - "7026:3000"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana_dashboards:/var/lib/grafana/dashboards:ro
@@ -169,7 +169,7 @@ services:
     image: locustio/locust:2.16.1 # Usando uma versão estável
     container_name: locust
     ports:
-      - "8089:8089" # Porta da Web UI do Locust
+      - "6026:8089" # Porta da Web UI do Locust
     volumes:
       - ./locust:/mnt/locust # Mapeia a pasta com o locustfile.py
     command: -f /mnt/locust/locustfile.py # Diz ao Locust qual arquivo usar
